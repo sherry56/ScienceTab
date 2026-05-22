@@ -1,0 +1,500 @@
+<!DOCTYPE html>
+<html lang="en" class="loading-wallpaper">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title data-i18n="extName">__MSG_extName__</title>
+  <link href="output.css" rel="stylesheet">
+  <link href="styles.css" rel="stylesheet">
+  <link href="sidepanel.css" rel="stylesheet">
+  <link rel="icon" type="image/png" href="../images/favicon.png">
+  <style id="dynamic-background"></style>
+  <script src="localization.js"></script>
+  <script src="lodash.min.js"></script>
+  <script type="module" src="welcome.js"></script>
+  <script type="module" src="script.js"></script>
+  <script type="module" src="custom-bookmarks.js"></script>
+  <script src="wallpaper.js" defer></script>
+  <script type="module" src="icons.js"></script>
+  <script type="module" src="bookmark-cleanup.js"></script>
+  <script type="module" src="feature-tips.js"></script>
+  <script type="module" src="daily-quotes.js"></script>
+  <script type="module" src="settings.js"></script>
+  <script type="module" src="search-engine-dropdown.js"></script>
+</head>
+<body class="h-screen flex flex-col">
+  <div id="sidebar-container" class="app-shell flex">
+    <main class="flex-1 bg-gray-50 p-8 overflow-auto flex flex-col">
+      <header id="app-header">
+        <div id="app-logo">
+          <img src="../images/logo.svg" alt="ScienceTab Logo" id="app-logo-image">
+        </div>
+        <time id="app-date" aria-label="当前日期"></time>
+      </header>
+      <ul id="categories-list" class="space-y-2" aria-hidden="true"></ul>
+      <section id="daily-quote-section" aria-live="polite">
+        <p id="daily-quote">你的每一天都值得期待</p>
+      </section>
+      <div class="flex justify-between items-center mb-4">
+        <div class="search-container">
+          <form class="search-form" id="search-form">
+            <div style="position: relative;height: auto;">
+              <div class="search-icon-container">
+                <img id="search-engine-icon" src="../images/placeholder-icon.svg" alt="search-engine-icon"
+                  class="search-engine-icon">
+                <span class="dropdown-indicator">▼</span>
+              </div>
+              <textarea class="search-input" rows="1" aria-label="Search" style="width: 100%; resize: none; padding-left: 40px;"></textarea>
+            </div>
+            <div class="search-suggestions-wrapper">
+              <div class="line-container" id="line-container">
+                <hr class="custom-hr">
+              </div>
+              <ul id="search-suggestions" class="search-suggestions"></ul>
+              <div id="tabs-container" class="tabs">
+                <span data-i18n="searchTips" class="search-tips">本次使用</span>
+              </div>
+            </div>
+          </form>
+        </div>
+      </div>
+      <!-- 常用网站历史记录 -->
+      <div id="recent-history-section" class="recent-history-section" style="display:none;">
+        <div class="recent-history-header">
+          <span class="recent-history-label">常用网站</span>
+        </div>
+        <div id="recent-history-list" class="recent-history-list"></div>
+      </div>
+
+      <!-- 多分区书签容器（所有分区同屏显示） -->
+      <div id="bookmark-sections" data-mode="custom">
+        <!-- ScienceTab 自定义书签分组由 custom-bookmarks.js 动态生成 -->
+      </div>
+      <!-- 分区重命名对话框 -->
+      <div id="section-rename-dialog" class="section-rename-dialog" style="display:none;">
+        <div class="section-rename-content">
+          <span class="section-rename-close">&times;</span>
+          <h3 class="section-rename-title">自定义分区</h3>
+          <label class="section-rename-label">分区名称</label>
+          <input type="text" id="section-rename-input" class="section-rename-input" maxlength="20">
+          <div class="section-rename-buttons">
+            <button id="section-rename-cancel" class="section-rename-btn cancel">取消</button>
+            <button id="section-rename-save" class="section-rename-btn save">保存</button>
+          </div>
+        </div>
+      </div>
+      <!-- 保留原书签容器（供侧边栏/面包屑导航使用） -->
+      <div class="bookmarks-container" style="display:none;">
+        <div id="folder-name" class="folder-name"></div>
+        <div class="flex flex-wrap gap-4 justify-center flex-grow" id="bookmarks-list"></div>
+      </div>
+      <!-- Edit Bookmark Dialog -->
+      <div id="edit-dialog" class="modal">
+        <div class="modal-content">
+          <span class="close-button">&times;</span>
+          <h2 data-i18n="editDialogTitle"></h2>
+          <form id="edit-form">
+            <label for="edit-name" data-i18n="editNameLabel"></label>
+            <input type="text" id="edit-name" name="name" required>
+            <label for="edit-url" data-i18n="editUrlLabel"></label>
+            <input type="url" id="edit-url" name="url" required>
+            <div class="form-buttons">
+              <button type="button" class="cancel-button" data-i18n="cancelButton"></button>
+              <button type="submit" data-i18n="saveButton"></button>
+            </div>
+          </form>
+        </div>
+      </div>
+      <!-- Edit Category Dialog -->
+      <div id="edit-category-dialog" class="modal">
+        <div class="modal-content">
+          <span class="close-category-button">&times;</span>
+          <h2 data-i18n="renameFolderTitle"></h2>
+          <form id="edit-category-form">
+            <label for="edit-category-name" data-i18n="nameLabel">名称</label>
+            <input type="text" id="edit-category-name" name="name" required>
+            <div class="form-buttons">
+              <button type="button" class="cancel-category-button" data-i18n="cancelButton">取消</button>
+              <button type="submit" data-i18n="saveButton">保存</button>
+            </div>
+          </form>
+        </div>
+      </div>
+      <div id="side-panel-content" class="side-panel-content">
+        <iframe id="side-panel-iframe" class="side-panel-iframe"></iframe>
+      </div>
+    </main>
+  </div>
+  <div id="more-button-toast" class="toast">
+    <p data-i18n="moreSearchSupportToast">更多搜索支持正在开发中...</p>
+  </div>
+
+  <script src="Sortable.min.js"></script>
+  <script src="qrcode.min.js"></script>
+  <div id="quick-access-drawer" class="quick-access-drawer">
+    <button id="settings-link" class="quick-access-tab" type="button" aria-label="设置" data-i18n-title="settingsLinkTitle">
+      <span class="material-icons">settings</span>
+    </button>
+    <div class="settings-update-tip">
+      <div class="tip-content">
+        <span class="material-icons">info</span>
+        <div class="tip-text">
+          <p data-i18n="settingsUpdateTip">你可以在这里设置外观、壁纸、书签布局和链接打开方式...</p>
+        </div>
+        <button class="tip-close">
+          <span class="material-icons">close</span>
+        </button>
+      </div>
+      <div class="tip-arrow"></div>
+    </div>
+  </div>
+  <!-- 在 body 标签结束前添加 -->
+  <div id="settings-sidebar" class="settings-sidebar">
+    <div class="settings-sidebar-content">
+      <div class="settings-sidebar-header">
+        <h2 class="settings-modal-title" data-i18n="settingsTitle">设置</h2>
+        <span class="settings-sidebar-close">&times;</span>
+      </div>
+      <div class="settings-layout">
+        <div class="settings-sidebar-nav">
+          <button class="settings-tab-button active" data-tab="appearance" data-i18n="appearanceTab">外观设置</button>
+          <button class="settings-tab-button" data-tab="layout">布局与书签</button>
+          <button class="settings-tab-button" data-tab="search" data-i18n="searchTab">搜索设置</button>
+          <button class="settings-tab-button" data-tab="link-opening" data-i18n="linkOpeningTab">链接打开方式</button>
+          <button class="settings-tab-button" data-tab="about" data-i18n="aboutTab">关于</button>
+        </div>
+        <div class="settings-content">
+          <div id="appearance-settings" class="settings-tab-content active">
+            <h3 class="settings-modal-subtitle" data-i18n="backgroundTitle">背景设置</h3>
+            
+            <h4 class="settings-section-title" data-i18n="themeTitle">主题设置</h4>
+            <div class="theme-setting-section">
+              <select id="theme-select" class="theme-select">
+                <option value="light" data-i18n="lightTheme">浅色</option>
+                <option value="dark" data-i18n="darkTheme">深色</option>
+                <option value="auto" data-i18n="autoTheme">跟随系统</option>
+              </select>
+            </div>
+            
+            <h4 class="settings-section-title" data-i18n="solidBackgroundTitle">纯色背景</h4>
+            <div class="settings-background-options">
+              <div class="settings-bg-option gradient-background-1" data-bg="gradient-background-1"></div>
+              <div class="settings-bg-option gradient-background-2" data-bg="gradient-background-2"></div>
+              <div class="settings-bg-option gradient-background-3" data-bg="gradient-background-3"></div>
+              <div class="settings-bg-option gradient-background-4" data-bg="gradient-background-4"></div>
+              <div class="settings-bg-option gradient-background-5" data-bg="gradient-background-5"></div>
+              <div class="settings-bg-option gradient-background-6" data-bg="gradient-background-6"></div>
+              <div class="settings-bg-option gradient-background-7" data-bg="gradient-background-7"></div>
+            </div>
+            
+            <h4 class="settings-section-title" data-i18n="wallpaperTitle">壁纸</h4>
+            <div class="wallpaper-section">
+              <div class="wallpaper-options" aria-label="壁纸选项"></div>
+              <div class="wallpaper-actions">
+                <button id="reset-wallpaper" class="reset-button">
+                  <span class="material-icons">refresh</span>
+                  <span>每日 Bing 壁纸</span>
+                </button>
+                <label for="upload-wallpaper" class="upload-wallpaper-label">
+                  <span class="material-icons">upload</span>
+                  <span data-i18n="uploadWallpaper">上传壁纸</span>
+                </label>
+                <input type="file" id="upload-wallpaper" accept="image/*">
+              </div>
+            </div>
+          </div>
+          <div id="layout-settings" class="settings-tab-content">
+            <h3 class="settings-modal-subtitle">布局与书签</h3>
+            <p class="settings-description">调整书签显示方式、每行数量和界面元素。</p>
+
+            <!-- 1. 书签显示模式 -->
+            <h4 class="settings-section-title">书签显示模式</h4>
+            <div id="bookmark-mode-toggle-card" class="bookmark-mode-card bookmark-mode-settings-card" aria-label="书签显示模式">
+              <span class="bookmark-mode-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" focusable="false">
+                  <rect x="3" y="3" width="5" height="5" rx="1.2"></rect>
+                  <rect x="9.5" y="3" width="5" height="5" rx="1.2"></rect>
+                  <rect x="16" y="3" width="5" height="5" rx="1.2"></rect>
+                  <rect x="3" y="9.5" width="5" height="5" rx="1.2"></rect>
+                  <rect x="9.5" y="9.5" width="5" height="5" rx="1.2"></rect>
+                  <rect x="16" y="9.5" width="5" height="5" rx="1.2"></rect>
+                  <rect x="3" y="16" width="5" height="5" rx="1.2"></rect>
+                  <rect x="9.5" y="16" width="5" height="5" rx="1.2"></rect>
+                  <rect x="16" y="16" width="5" height="5" rx="1.2"></rect>
+                </svg>
+              </span>
+              <span class="bookmark-mode-label">自定义分组</span>
+              <button id="bookmark-group-mode-toggle" class="bookmark-mode-switch" type="button" role="switch" aria-checked="false" aria-label="自定义分组"></button>
+            </div>
+
+            <!-- 2. 每行书签数量（合并原书签宽度设置） -->
+            <h4 class="settings-section-title">每行书签数量</h4>
+            <div class="single-bookmark-columns-setting">
+              <div class="single-bookmark-columns-header">
+                <label for="single-bookmark-columns-slider">每行显示数量</label>
+                <span><span id="single-bookmark-columns-value">5</span> / 10</span>
+              </div>
+              <input type="range" id="single-bookmark-columns-slider" min="1" max="10" step="1" value="5">
+            </div>
+
+            <!-- 3. 书签卡片高度 -->
+            <h4 class="settings-section-title" data-i18n="bookmarkHeightTitle">书签卡片高度</h4>
+            <div id="card-height-settings">
+              <div class="slider-container" style="display: flex; align-items: center; gap: 10px;">
+                <input type="range" id="height-slider" min="36" max="80" step="4" value="48" style="flex: 1;">
+                <div class="value-display" style="white-space: nowrap;">
+                  <span id="height-value">48</span>px
+                </div>
+              </div>
+              <div class="preview-text" style="margin-top: 8px;">
+                <span data-i18n="heightPreviewText">调整书签卡片的高度</span>
+              </div>
+            </div>
+
+            <!-- 4. 书签容器宽度 -->
+            <h4 class="settings-section-title" data-i18n="containerWidthTitle">书签容器宽度</h4>
+            <div id="container-width-settings">
+              <div class="slider-container" style="display: flex; align-items: center; gap: 10px;">
+                <input type="range" id="container-width-slider" min="50" max="100" step="5" value="80" style="flex: 1;">
+                <div class="value-display" style="white-space: nowrap;">
+                  <span id="container-width-value">80</span>%
+                </div>
+              </div>
+              <div class="preview-text" style="margin-top: 8px;">
+                <span data-i18n="containerWidthDescription">调整书签容器在页面中的宽度比例</span>
+              </div>
+            </div>
+
+            <!-- 5. 顶部文字 -->
+            <h4 class="settings-section-title" data-i18n="interfaceElementsTitle">顶部文字</h4>
+            <div class="interface-elements-settings">
+              <div class="setting-option top-text-setting">
+                <label for="custom-daily-quote-input" class="switch-label">自定义文字</label>
+                <div class="top-text-control">
+                  <input type="text" id="custom-daily-quote-input" maxlength="60" placeholder="留空使用每日随机文案">
+                  <button type="button" id="clear-custom-daily-quote">恢复随机</button>
+                </div>
+              </div>
+
+              <!-- 6. 快捷访问链接 -->
+              <h4 class="settings-section-title" data-i18n="quickAccessLinksTitle">快捷访问链接</h4>
+              <div class="setting-option">
+                <label for="show-history-link" class="switch-label" data-i18n="showHistoryLink">显示历史记录</label>
+                <label class="switch">
+                  <input type="checkbox" id="show-history-link">
+                  <span class="slider round"></span>
+                </label>
+              </div>
+              <div class="setting-option">
+                <label for="show-downloads-link" class="switch-label" data-i18n="showDownloadsLink">显示下载记录</label>
+                <label class="switch">
+                  <input type="checkbox" id="show-downloads-link">
+                  <span class="slider round"></span>
+                </label>
+              </div>
+              <div class="setting-option">
+                <label for="show-passwords-link" class="switch-label" data-i18n="showPasswordsLink">显示密码管理</label>
+                <label class="switch">
+                  <input type="checkbox" id="show-passwords-link">
+                  <span class="slider round"></span>
+                </label>
+              </div>
+              <div class="setting-option">
+                <label for="show-extensions-link" class="switch-label" data-i18n="showExtensionsLink">显示扩展管理</label>
+                <label class="switch">
+                  <input type="checkbox" id="show-extensions-link">
+                  <span class="slider round"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+          <div id="search-settings" class="settings-tab-content">
+            <h3 class="settings-modal-subtitle" data-i18n="searchSettingsTitle">搜索设置</h3>
+            <p data-i18n="searchSettingsDescription">自定义搜索建议的显示内容和行为</p>
+            
+            <h4 class="settings-section-title" data-i18n="searchBoxDisplayTitle">搜索框显示</h4>
+            <div class="setting-option">
+              <label for="show-search-box" class="switch-label" data-i18n="showSearchBox">显示搜索框</label>
+              <label class="switch">
+                <input type="checkbox" id="show-search-box">
+                <span class="slider round"></span>
+              </label>
+            </div>
+            
+            <h4 class="settings-section-title" data-i18n="searchSuggestionsTitle">搜索建议设置</h4>
+            <div class="search-suggestions-settings">
+              <div class="setting-option">
+                <label for="show-history-suggestions" class="switch-label" data-i18n="showHistorySuggestions">显示历史记录建议</label>
+                <label class="switch">
+                  <input type="checkbox" id="show-history-suggestions">
+                  <span class="slider round"></span>
+                </label>
+              </div>
+              
+              <div class="setting-option">
+                <label for="show-bookmark-suggestions" class="switch-label" data-i18n="showBookmarkSuggestions">显示书签建议</label>
+                <label class="switch">
+                  <input type="checkbox" id="show-bookmark-suggestions">
+                  <span class="slider round"></span>
+                </label>
+              </div>
+            </div>
+            
+            <h4 class="settings-section-title" data-i18n="searchResultsOpeningTitle">搜索结果打开方式</h4>
+            <div class="search-opening-settings">
+              <div class="setting-option">
+                <label for="open-search-in-new-tab" class="switch-label" data-i18n="openSearchInNewTab">在新标签页中打开搜索结果</label>
+                <label class="switch">
+                  <input type="checkbox" id="open-search-in-new-tab" checked>
+                  <span class="slider round"></span>
+                </label>
+              </div>
+            </div>
+
+            <h4 class="settings-section-title">搜索引擎管理</h4>
+            <p class="settings-description">选择在搜索栏中显示的引擎</p>
+            <div class="settings-engines-section">
+              <div class="settings-engine-category-group">
+                <span class="settings-engine-category-label">AI 引擎</span>
+                <div id="settings-ai-engines" class="settings-engine-list"></div>
+              </div>
+              <div class="settings-engine-category-group">
+                <span class="settings-engine-category-label">搜索引擎</span>
+                <div id="settings-search-engines-list" class="settings-engine-list"></div>
+              </div>
+              <div class="settings-engine-category-group">
+                <span class="settings-engine-category-label">社交媒体</span>
+                <div id="settings-social-engines" class="settings-engine-list"></div>
+              </div>
+              <div class="settings-engine-category-group">
+                <span class="settings-engine-category-label">自定义引擎</span>
+                <div id="settings-custom-engines-list" class="settings-engine-list"></div>
+                <button type="button" id="open-add-engine-dialog" class="settings-add-engine-btn">+ 添加自定义引擎</button>
+              </div>
+            </div>
+          </div>
+          <!-- 添加链接打开方式设置面板 -->
+          <div id="link-opening-settings" class="settings-tab-content">
+            <h3 class="settings-modal-subtitle" data-i18n="linkOpeningSettingsTitle">链接打开方式</h3>
+            <p data-i18n="linkOpeningDescription">设置在主页面中点击书签和快捷链接时的打开方式。</p>
+            <div class="setting-option">
+              <label for="open-in-new-tab" class="switch-label" data-i18n="openInNewTab">在新标签页中打开</label>
+              <label class="switch">
+                <input type="checkbox" id="open-in-new-tab">
+                <span class="slider round"></span>
+              </label>
+            </div>
+            
+            <!-- 添加侧边栏模式下的链接打开方式选项 -->
+            <h4 class="settings-section-title" data-i18n="sidePanelLinkOpeningTitle">侧边栏模式</h4>
+            <p data-i18n="sidePanelLinkOpeningDescription">设置在侧边栏模式下点击书签时的打开方式。</p>
+            <div class="setting-option">
+              <label for="sidepanel-open-in-new-tab" class="switch-label" data-i18n="sidePanelOpenInNewTab">在新标签页中打开</label>
+              <label class="switch">
+                <input type="checkbox" id="sidepanel-open-in-new-tab" checked>
+                <span class="slider round"></span>
+              </label>
+            </div>
+            <div class="setting-option">
+              <label for="sidepanel-open-in-sidepanel" class="switch-label" data-i18n="sidePanelOpenInSidepanel">在侧边栏内打开</label>
+              <label class="switch">
+                <input type="checkbox" id="sidepanel-open-in-sidepanel">
+                <span class="slider round"></span>
+              </label>
+            </div>
+          </div>
+           <div id="about-settings" class="settings-tab-content">
+             <h3 class="settings-modal-subtitle" data-i18n="aboutTitle">关于 ScienceTab</h3>
+             <div class="about-content">
+               <img src="../images/logo-full.svg" alt="ScienceTab Logo" class="about-logo">
+               <p class="about-version"></p>
+               <p class="about-description" data-i18n="aboutDescription">
+                 让你的科研一顺到底。
+               </p>
+             </div>
+           </div>
+
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 添加遮罩层 -->
+  <div id="settings-overlay" class="settings-overlay"></div>
+  <div id="confirm-dialog" class="modal">
+    <div class="modal-content">
+      <h2 id="confirm-dialog-title" data-i18n="confirmDeleteTitle">确认删除</h2>
+      <p id="confirm-dialog-message"></p>
+      <p id="confirm-delete-quick-link-message"></p> <!-- 新增的元素 -->
+      <div class="buttons">
+        <button id="cancel-delete-button" class="cancel-button" data-i18n="cancelButton">取消</button>
+        <button id="confirm-delete-button" class="delete-button" data-i18n="confirmDeleteButton">删除</button>
+      </div>
+    </div>
+  </div>
+  <div id="toast" class="toast" style="display: none;"></div>
+  <!-- 在合适的位置添加检查缓存按钮 -->
+  <div id="search-engines-dialog" class="modal">
+    <div class="modal-content">
+      <span class="close-button settings-modal-close">&times;</span>
+      <h2 data-i18n="searchEnginesTitle" class="search-engines-title">__MSG_searchEnginesTitle__</h2>
+      <div class="search-engines-container">
+        <!-- AI 搜索引擎 -->
+        <div class="search-engine-category">
+          <h3 class="category-title" data-i18n="aiSearchEnginesTitle">__MSG_aiSearchEnginesTitle__</h3>
+          <div class="search-engine-grid" id="ai-search-engines"></div>
+        </div>
+        
+        <!-- 搜索引擎 -->
+        <div class="search-engine-category">
+          <h3 class="category-title" data-i18n="generalSearchEnginesTitle">__MSG_generalSearchEnginesTitle__</h3>
+          <div class="search-engine-grid" id="search-engines"></div>
+        </div>
+        
+        <!-- 社交媒体 -->
+        <div class="search-engine-category">
+          <h3 class="category-title" data-i18n="socialSearchEnginesTitle">__MSG_socialSearchEnginesTitle__</h3>
+          <div class="search-engine-grid" id="social-media-engines"></div>
+        </div>
+
+        <!-- 自定义搜索引擎 -->
+        <div class="search-engine-category">
+          <h3 class="category-title" data-i18n="customSearchEnginesTitle">__MSG_customSearchEnginesTitle__</h3>
+          <div class="custom-engine-container">
+            <div class="custom-engine-grid" id="custom-engines"></div>
+            
+            <div class="custom-engine-form">
+              <div class="input-container">
+                <input type="text" id="custom-engine-name" data-i18n-placeholder="searchEngineNamePlaceholder" class="custom-input">
+              </div>
+              <div class="input-container">
+                <input type="text" id="custom-engine-url" data-i18n-placeholder="searchEngineUrlPlaceholder" class="custom-input">
+              </div>
+              <div class="input-container">
+                <input type="text" id="custom-engine-icon" data-i18n-placeholder="searchEngineIconPlaceholder" class="custom-input">
+              </div>
+              <button id="add-custom-engine" class="custom-button" data-i18n="addSearchEngineButton">__MSG_addSearchEngineButton__</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- 添加全局滚动条 -->
+  <div class="global-range-slider">
+    <h4 class="settings-section-title" style="display: none;">书签宽度设置</h4>
+    <div id="floating-width-settings-global">
+      <div class="slider-container" style="display: flex; align-items: center; gap: 10px;">
+        <input type="range" id="global-width-slider" min="100" max="300" step="10" style="flex: 1;">
+        <div class="value-display" style="white-space: nowrap;">
+          <span id="global-width-value">190</span>px
+        </div>
+      </div>
+      <div class="preview-text" style="margin-top: 16px;">
+        <span data-i18n="previewText">每行书签按钮数量：</span>
+        <span id="global-width-preview-count"></span>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
