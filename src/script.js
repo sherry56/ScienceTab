@@ -3704,8 +3704,6 @@ document.addEventListener('DOMContentLoaded', function () {
   }
 
   function getFavicon(url, callback) {
-    const domain = new URL(url).hostname;
-
     chrome.bookmarks.search({ url: url }, function (results) {
       if (results && results.length > 0) {
         const faviconURL = `chrome-extension://${chrome.runtime.id}/_favicon/?pageUrl=${encodeURIComponent(url)}&size=32`;
@@ -3714,34 +3712,23 @@ document.addEventListener('DOMContentLoaded', function () {
           callback(faviconURL);
         };
         img.onerror = function () {
-          fetchFaviconOnline(domain, callback);
+          callback(chrome.runtime.getURL('icons/default-bookmark.png'));
         };
         img.src = faviconURL;
       } else {
-        fetchFaviconOnline(domain, callback);
+        fetchFaviconOnline(url, callback);
       }
     });
   }
 
-  function fetchFaviconOnline(domain, callback) {
-    const faviconUrls = [
-      `https://www.google.com/s2/favicons?domain=${domain}`,
-    ];
-
-    let faviconUrl = faviconUrls[0];
+  function fetchFaviconOnline(url, callback) {
+    const faviconUrl = `chrome-extension://${chrome.runtime.id}/_favicon/?pageUrl=${encodeURIComponent(url)}&size=32`;
     const img = new Image();
     img.onload = function () {
-      cacheFavicon(domain, faviconUrl);
       callback(faviconUrl);
     };
     img.onerror = function () {
-      faviconUrls.shift();
-      if (faviconUrls.length > 0) {
-        faviconUrl = faviconUrls[0];
-        img.src = faviconUrl;
-      } else {
-        callback('');
-      }
+      callback(chrome.runtime.getURL('icons/default-bookmark.png'));
     };
     img.src = faviconUrl;
   }
@@ -5503,22 +5490,20 @@ document.addEventListener('DOMContentLoaded', function () {
       callback(faviconURL);
     };
     img.onerror = function () {
-      callback(''); // Return an empty string if favicon is not found
+      callback(chrome.runtime.getURL('icons/default-bookmark.png'));
     };
     img.src = faviconURL;
   }
 
   // Add this function to fetch favicon online as a fallback
   function fetchFaviconOnline(url, callback) {
-    const domain = new URL(url).hostname;
-    const faviconUrl = `https://www.google.com/s2/favicons?domain=${domain}&sz=32`;
+    const faviconUrl = `chrome-extension://${chrome.runtime.id}/_favicon/?pageUrl=${encodeURIComponent(url)}&size=32`;
     const img = new Image();
     img.onload = function () {
-      cacheFavicon(domain, faviconUrl);
       callback(faviconUrl);
     };
     img.onerror = function () {
-      callback('');
+      callback(chrome.runtime.getURL('icons/default-bookmark.png'));
     };
     img.src = faviconUrl;
   }
@@ -6246,7 +6231,7 @@ function renderSection(sec, container) {
   const bookmarksList = document.createElement('div');
   bookmarksList.className = 'section-bookmarks';
   bookmarksList.dataset.sectionId = sec.id;
-  const cols = Math.min(10, Math.max(1, sec.itemsPerRow || 5));
+  const cols = Math.min(12, Math.max(1, sec.itemsPerRow || 5));
   bookmarksList.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
   section.appendChild(bookmarksList);
 
@@ -6310,7 +6295,7 @@ function showSecContextMenu(e, secId) {
 
   const rowControls = document.createElement('div');
   rowControls.className = 'sec-row-controls';
-  for (let n = 1; n <= 10; n++) {
+  for (let n = 1; n <= 12; n++) {
     const btn = document.createElement('button');
     btn.className = 'sec-row-btn' + (n === (sec.itemsPerRow || 5) ? ' active' : '');
     btn.textContent = n;
@@ -6539,7 +6524,7 @@ function openNewSectionDialog() {
   const rowGrid = document.createElement('div');
   rowGrid.style.cssText = 'display:flex;flex-wrap:wrap;gap:5px;margin-bottom:18px;';
   let selectedRows = 5;
-  for (let n = 1; n <= 10; n++) {
+  for (let n = 1; n <= 12; n++) {
     const btn = document.createElement('button');
     btn.textContent = n;
     btn.dataset.n = n;
@@ -6691,6 +6676,80 @@ document.addEventListener('DOMContentLoaded', () => {
   initBookmarkSections();
 });
 
+const FREQUENT_HISTORY_DEFAULT_ICON_PATH = '../icons/default-bookmark.png';
+const FREQUENT_HISTORY_SPECIAL_PROTOCOLS = new Set([
+  'about:',
+  'chrome:',
+  'chrome-extension:',
+  'edge:',
+  'file:',
+]);
+
+function getFrequentHistoryDefaultIconUrl() {
+  try {
+    if (typeof chrome !== 'undefined' && chrome.runtime?.getURL) {
+      return chrome.runtime.getURL('icons/default-bookmark.png');
+    }
+  } catch (_) {}
+
+  return FREQUENT_HISTORY_DEFAULT_ICON_PATH;
+}
+
+function getFrequentHistoryUrlInfo(rawUrl) {
+  try {
+    const value = String(rawUrl || '').trim();
+    if (!value) return null;
+
+    const href = /^[a-z][a-z\d+\-.]*:/i.test(value) ? value : `https://${value}`;
+    const parsedUrl = new URL(href);
+    if (FREQUENT_HISTORY_SPECIAL_PROTOCOLS.has(parsedUrl.protocol)
+      || (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:')) {
+      return null;
+    }
+
+    const domain = parsedUrl.hostname.replace(/^www\./i, '');
+    if (!domain) return null;
+
+    return {
+      href: parsedUrl.href,
+      domain,
+    };
+  } catch (_) {
+    return null;
+  }
+}
+
+function getFrequentHistoryFaviconUrl(rawUrl, size = 64) {
+  const info = getFrequentHistoryUrlInfo(rawUrl);
+  if (!info) {
+    return getFrequentHistoryDefaultIconUrl();
+  }
+
+  try {
+    if (typeof chrome !== 'undefined' && chrome.runtime?.getURL) {
+      return chrome.runtime.getURL(`_favicon/?pageUrl=${encodeURIComponent(info.href)}&size=${size}`);
+    }
+  } catch (_) {}
+
+  return getFrequentHistoryDefaultIconUrl();
+}
+
+function createFrequentHistoryFavicon(rawUrl) {
+  const favicon = document.createElement('img');
+
+  favicon.className = 'frequent-history-favicon';
+  favicon.alt = '';
+  favicon.loading = 'lazy';
+  favicon.referrerPolicy = 'no-referrer';
+  favicon.src = getFrequentHistoryFaviconUrl(rawUrl);
+  favicon.onerror = () => {
+    favicon.onerror = null;
+    favicon.src = getFrequentHistoryDefaultIconUrl();
+  };
+
+  return favicon;
+}
+
 // 加载并展示常用历史网站（搜索栏下方常驻显示）
 async function loadFrequentHistory() {
   const section = document.getElementById('recent-history-section');
@@ -6712,9 +6771,9 @@ async function loadFrequentHistory() {
 
     items.forEach(item => {
       try {
-        const u = new URL(item.url);
-        const domain = u.hostname;
-        if (!domain || u.protocol === 'chrome-extension:' || u.protocol === 'chrome:') return;
+        const urlInfo = getFrequentHistoryUrlInfo(item.url);
+        if (!urlInfo) return;
+        const domain = urlInfo.domain;
 
         const visits = item.visitCount || 1;
         if (!domainMap.has(domain)) {
@@ -6789,15 +6848,7 @@ function renderFrequentHistory(sites) {
       card.rel = 'noopener noreferrer';
       card.title = `${site.title}\n${site.url}`;
 
-      const faviconUrl = chrome.runtime.getURL(
-        `_favicon/?pageUrl=${encodeURIComponent(site.url)}&size=32`
-      );
-
-      const favicon = document.createElement('img');
-      favicon.className = 'frequent-history-favicon';
-      favicon.src = faviconUrl;
-      favicon.alt = '';
-      favicon.onerror = () => { favicon.src = '../images/default-icon.png'; };
+      const favicon = createFrequentHistoryFavicon(site.url);
 
       const title = document.createElement('span');
       title.className = 'frequent-history-title';

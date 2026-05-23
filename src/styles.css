@@ -21,6 +21,11 @@ main {
   background-color: transparent !important;
 }
 
+html,
+body {
+  overflow-x: hidden;
+}
+
 /* 修改现有的背景渐变类，增加特异性 */
 html:not(.loading-wallpaper)[class*="gradient-background"] {
   transition: background 0.3s ease-out;
@@ -31,6 +36,96 @@ html:not(.loading-wallpaper)[class*="gradient-background"] {
 main.flex-1 {
   background-color: transparent !important;
   z-index: 1;
+}
+
+:root {
+  --st-page-padding-x: clamp(18px, 2.6vw, 72px);
+  --st-page-padding-top: clamp(20px, 1.9vw, 52px);
+  --st-page-padding-bottom: clamp(32px, 2.8vw, 82px);
+  --st-header-width: min(1680px, 94vw);
+  --st-header-min-height: clamp(48px, 3.6vw, 84px);
+  --st-logo-card-width: clamp(132px, 8.8vw, 238px);
+  --st-logo-card-height: clamp(40px, 2.9vw, 66px);
+  --st-logo-card-padding-x: clamp(12px, 1vw, 24px);
+  --st-logo-img-height: clamp(28px, 2.05vw, 48px);
+  --st-logo-img-width: clamp(108px, 7.3vw, 190px);
+  --st-date-font-size: clamp(13px, 0.82vw, 20px);
+  --st-date-padding-y: clamp(5px, 0.42vw, 10px);
+  --st-date-padding-x: clamp(12px, 1vw, 24px);
+  --st-quote-width: min(clamp(600px, 43vw, 980px), 88vw);
+  --st-quote-top: clamp(22px, 1.8vw, 50px);
+  --st-quote-font-size: clamp(18px, 1.28vw, 32px);
+  --st-search-width: min(clamp(700px, 48vw, 1180px), 92vw);
+  --st-search-top: clamp(18px, 1.4vw, 40px);
+  --st-search-min-height: clamp(42px, 3.2vw, 76px);
+  --st-search-padding-y: clamp(14px, 0.95vw, 26px);
+  --st-search-padding-left: clamp(16px, 1vw, 28px);
+  --st-search-padding-right: clamp(22px, 1.35vw, 38px);
+  --st-search-input-height: clamp(20px, 1.45vw, 34px);
+  --st-history-width: min(clamp(760px, 58vw, 1280px), 96vw);
+  --st-history-top: clamp(22px, 1.55vw, 44px);
+  --st-history-gap: clamp(6px, 0.55vw, 14px);
+  --st-history-card-width: clamp(62px, 5vw, 86px);
+  --st-history-card-min: clamp(60px, 5vw, 112px);
+  --st-history-card-padding-y: clamp(7px, 0.65vw, 15px);
+  --st-history-card-padding-x: clamp(4px, 0.42vw, 10px);
+  --st-history-icon-size: clamp(22px, 1.6vw, 42px);
+  --st-history-title-font-size: clamp(10px, 0.72vw, 15px);
+  --st-bookmark-section-top: clamp(28px, 2.2vw, 64px);
+  --st-bookmark-section-bottom: clamp(34px, 2.8vw, 82px);
+  --st-bookmark-group-gap: clamp(14px, 1.15vw, 30px);
+  --st-bookmark-group-padding: clamp(14px, 1.3vw, 36px);
+  --st-bookmark-subgroup-padding: clamp(12px, 1vw, 26px);
+  --st-bookmark-title-font-size: clamp(14px, 0.95vw, 22px);
+  --st-bookmark-button-size: clamp(26px, 1.7vw, 42px);
+  --st-bookmark-list-gap: clamp(8px, 0.68vw, 18px);
+  --st-bookmark-width-default: clamp(190px, 12vw, 320px);
+  --st-bookmark-card-height-default: clamp(42px, 3.2vw, 76px);
+  --st-bookmark-card-padding-y: clamp(5px, 0.55vw, 12px);
+  --st-bookmark-card-padding-x: clamp(8px, 0.75vw, 18px);
+  --st-bookmark-mini-icon: clamp(28px, 2vw, 50px);
+  --st-bookmark-mini-icon-img: clamp(18px, 1.3vw, 34px);
+  --st-bookmark-icon-radius: clamp(8px, 0.58vw, 14px);
+  --st-bookmark-name-font-size: clamp(12px, 0.78vw, 17px);
+}
+
+@media (max-width: 760px) {
+  :root {
+    --st-page-padding-x: 14px;
+    --st-logo-card-width: clamp(116px, 34vw, 132px);
+    --st-logo-card-height: 40px;
+    --st-logo-card-padding-x: 9px;
+    --st-logo-img-height: 28px;
+    --st-logo-img-width: clamp(96px, 30vw, 112px);
+    --st-date-font-size: clamp(10px, 2.8vw, 12px);
+    --st-date-padding-y: 4px;
+    --st-date-padding-x: 8px;
+    --st-search-width: 92vw;
+    --st-history-width: 94vw;
+    --st-history-card-width: clamp(28px, 7vw, 42px);
+    --st-history-card-min: 58px;
+    --st-bookmark-section-top: 22px;
+  }
+
+  #app-header {
+    width: 100%;
+    max-width: 100%;
+    gap: 10px;
+    align-items: center;
+  }
+
+  #app-logo {
+    flex: 0 0 auto;
+  }
+
+  #app-date {
+    flex: 0 1 auto;
+    min-width: 0;
+    max-width: calc(100vw - 184px);
+    overflow: hidden;
+    text-align: right;
+    text-overflow: ellipsis;
+  }
 }
 
 /* 侧边栏 logo 和标题样式 */
@@ -65,34 +160,40 @@ main.flex-1 {
 #sidebar-container.app-shell main.flex-1 {
   width: 100%;
   min-height: 100vh;
-  padding: 24px clamp(18px, 3vw, 40px) 32px;
+  padding: var(--st-page-padding-top) var(--st-page-padding-x) var(--st-page-padding-bottom);
 }
 
 #app-header {
-  width: min(1400px, 94vw);
+  width: var(--st-header-width);
   margin: 0 auto;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  min-height: 52px;
+  min-height: var(--st-header-min-height);
 }
 
 #app-logo {
   display: inline-flex;
   align-items: center;
-  gap: 9px;
-}
-
-#app-logo-image {
-  width: 28px;
-  height: 28px;
+  justify-content: center;
+  min-width: var(--st-logo-card-width);
+  height: var(--st-logo-card-height);
+  padding: 6px var(--st-logo-card-padding-x);
   background: rgba(255, 255, 255, 0.62);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.5);
-  border-radius: 8px;
-  padding: 4px;
+  border-radius: 10px;
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+  box-sizing: border-box;
+}
+
+#app-logo-image {
+  width: auto;
+  height: var(--st-logo-img-height);
+  max-width: var(--st-logo-img-width);
+  display: block;
+  object-fit: contain;
 }
 
 #app-logo-title {
@@ -103,7 +204,7 @@ main.flex-1 {
 }
 
 #app-date {
-  font-size: 14px;
+  font-size: var(--st-date-font-size);
   font-weight: 700;
   line-height: 1;
   white-space: nowrap;
@@ -113,20 +214,20 @@ main.flex-1 {
   backdrop-filter: blur(10px);
   border: 1px solid rgba(255, 255, 255, 0.5);
   border-radius: 20px;
-  padding: 5px 12px;
+  padding: var(--st-date-padding-y) var(--st-date-padding-x);
   box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
 }
 
 #daily-quote-section {
-  width: min(600px, 88vw);
-  margin: 24px auto 0;
+  width: var(--st-quote-width);
+  margin: var(--st-quote-top) auto 0;
   text-align: center;
 }
 
 #daily-quote {
   color: #111827;
   cursor: pointer;
-  font-size: clamp(18px, 1.75vw, 22px);
+  font-size: var(--st-quote-font-size);
   font-weight: 700;
   line-height: 1.3;
   margin: 0;
@@ -142,29 +243,30 @@ main.flex-1 {
 }
 
 #sidebar-container.app-shell .flex.justify-between.items-center.mb-4 {
-  width: min(700px, 92vw);
-  margin: 20px auto 0;
+  width: var(--st-search-width);
+  margin: var(--st-search-top) auto 0;
   margin-bottom: 0;
   justify-content: center;
 }
 
 #sidebar-container.app-shell .search-container {
   width: 100%;
-  max-width: 700px;
+  max-width: var(--st-search-width);
   margin: 0;
   padding: 0;
 }
 
 #sidebar-container.app-shell .search-form {
   width: 100%;
-  max-width: 700px;
-  min-height: 40px;
-  padding: 8px 18px 8px 12px;
+  max-width: var(--st-search-width);
+  min-height: var(--st-search-min-height);
+  padding: var(--st-search-padding-y) var(--st-search-padding-right) var(--st-search-padding-y) var(--st-search-padding-left);
 }
 
 #sidebar-container.app-shell .search-input {
-  min-height: 20px;
-  line-height: 20px;
+  min-height: var(--st-search-input-height);
+  line-height: var(--st-search-input-height);
+  font-size: clamp(14px, 0.82vw, 18px);
 }
 
 #sidebar-container.app-shell .search-input::placeholder {
@@ -177,10 +279,10 @@ main.flex-1 {
 }
 
 #sidebar-container.app-shell #bookmark-sections {
-  margin-top: 36px;
+  margin-top: var(--st-bookmark-section-top);
 }
 
-[data-theme="dark"] #app-logo-image {
+[data-theme="dark"] #app-logo {
   background: rgba(15, 23, 42, 0.55);
   border-color: rgba(255, 255, 255, 0.1);
 }
@@ -601,8 +703,28 @@ main.flex-1 {
 }
 
 @media (max-width: 768px) {
+  #app-header {
+    width: 100%;
+    max-width: 100%;
+    gap: 10px;
+    align-items: center;
+  }
+
+  #app-logo {
+    flex: 0 0 auto;
+  }
+
   #app-date {
-    font-size: 12px;
+    display: block;
+    flex: 0 0 min(150px, calc(100vw - 174px));
+    width: min(150px, calc(100vw - 174px));
+    max-width: min(150px, calc(100vw - 174px));
+    box-sizing: border-box;
+    overflow: hidden;
+    font-size: 9px;
+    padding: 4px 6px;
+    text-align: right;
+    text-overflow: ellipsis;
   }
 
   #daily-quote-section {
@@ -2250,9 +2372,9 @@ input[type="range"]::-webkit-slider-thumb:hover {
 /* ScienceTab 自定义书签桌面 */
 #sidebar-container.app-shell #bookmark-sections.science-bookmark-desktop {
   display: block;
-  width: min(1040px, 92vw);
-  max-width: 1040px;
-  margin: 28px auto 34px;
+  width: min(1280px, 92vw);
+  max-width: 1280px;
+  margin: var(--st-bookmark-section-top) auto var(--st-bookmark-section-bottom);
 }
 
 #sidebar-container.app-shell #bookmark-sections.science-bookmark-desktop.is-single-mode {
@@ -2276,6 +2398,10 @@ input[type="range"]::-webkit-slider-thumb:hover {
 .st-add-group-button,
 .st-bookmark-icon-button,
 .st-bookmark-item-menu-button {
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  padding: 0;
   border: 1px solid rgba(15, 23, 42, 0.08);
   background: rgba(255, 255, 255, 0.92);
   color: #475569;
@@ -2292,17 +2418,18 @@ input[type="range"]::-webkit-slider-thumb:hover {
 }
 
 .st-add-group-button {
-  height: 30px;
-  padding: 0 12px;
+  height: clamp(30px, 1.7vw, 38px);
+  padding: 0 clamp(12px, 0.75vw, 18px);
   border-radius: 999px;
-  font-size: 12px;
+  font-size: clamp(12px, 0.68vw, 14px);
   font-weight: 600;
 }
 
 .st-bookmark-groups {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(238px, 1fr));
-  gap: 16px;
+  box-sizing: border-box;
+  grid-template-columns: repeat(auto-fit, minmax(clamp(238px, 16vw, 340px), 1fr));
+  gap: var(--st-bookmark-group-gap);
   align-items: start;
 }
 
@@ -2312,19 +2439,21 @@ input[type="range"]::-webkit-slider-thumb:hover {
 
 .st-custom-bookmark-groups {
   display: flex;
+  box-sizing: border-box;
   flex-wrap: wrap;
   align-items: flex-start;
-  gap: 14px;
+  gap: var(--st-bookmark-group-gap);
   width: 100%;
 }
 
 .st-bookmark-group {
+  box-sizing: border-box;
   min-width: 0;
-  max-height: 250px;
+  max-height: clamp(250px, 20vw, 520px);
   overflow: hidden;
-  padding: 14px 14px 15px;
+  padding: var(--st-bookmark-group-padding);
   border: 1px solid rgba(255, 255, 255, 0.45);
-  border-radius: 20px;
+  border-radius: clamp(18px, 1.15vw, 24px);
   background: rgba(255, 255, 255, 0.60);
   -webkit-backdrop-filter: blur(16px);
   backdrop-filter: blur(16px);
@@ -2332,26 +2461,27 @@ input[type="range"]::-webkit-slider-thumb:hover {
 }
 
 .st-bookmark-group-single {
-  min-height: 220px;
+  min-height: clamp(220px, 20vw, 520px);
   max-height: none;
   overflow: visible;
 }
 
 .st-custom-bookmark-shell {
-  min-height: 220px;
+  min-height: clamp(220px, 20vw, 520px);
   max-height: none;
   overflow: visible;
 }
 
 .st-bookmark-subgroup {
+  box-sizing: border-box;
   flex: 0 1 calc(var(--group-width, 50%) - 8px);
   max-width: 100%;
-  min-width: min(230px, 100%);
-  min-height: 120px;
+  min-width: min(clamp(230px, 18vw, 360px), 100%);
+  min-height: clamp(120px, 11vw, 280px);
   max-height: none;
   overflow: visible;
-  padding: 12px;
-  border-radius: 16px;
+  padding: var(--st-bookmark-subgroup-padding);
+  border-radius: clamp(16px, 1vw, 22px);
   background: rgba(248, 250, 252, 0.52);
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
@@ -2371,7 +2501,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
   margin: 0;
   overflow: hidden;
   color: #111827;
-  font-size: 14px;
+  font-size: var(--st-bookmark-title-font-size);
   font-weight: 700;
   line-height: 1.3;
   text-overflow: ellipsis;
@@ -2386,12 +2516,14 @@ input[type="range"]::-webkit-slider-thumb:hover {
 }
 
 .st-bookmark-icon-button {
-  width: 26px;
-  height: 26px;
+  width: var(--st-bookmark-button-size);
+  height: var(--st-bookmark-button-size);
   border-radius: 50%;
-  font-size: 18px;
+  font-family: Arial, sans-serif;
+  font-size: clamp(18px, 1.05vw, 24px);
   font-weight: 600;
   line-height: 1;
+  text-align: center;
 }
 
 /* + 按钮单独加色，与 ... 按钮区分 */
@@ -2411,9 +2543,9 @@ input[type="range"]::-webkit-slider-thumb:hover {
 
 .st-bookmark-list {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(54px, 1fr));
-  gap: 12px 10px;
-  max-height: 180px;
+  grid-template-columns: repeat(auto-fit, minmax(clamp(54px, 4vw, 82px), 1fr));
+  gap: calc(var(--st-bookmark-list-gap) + 2px) var(--st-bookmark-list-gap);
+  max-height: clamp(180px, 14vw, 320px);
   overflow-y: auto;
   overflow-x: hidden;
   padding: 1px 2px 4px;
@@ -2423,14 +2555,14 @@ input[type="range"]::-webkit-slider-thumb:hover {
 
 #bookmark-sections.is-single-mode .st-bookmark-list {
   grid-template-columns: repeat(var(--single-bookmark-columns, 5), minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--st-bookmark-list-gap);
   max-height: none;
   overflow: visible;
 }
 
 #bookmark-sections.is-group-mode .st-bookmark-subgroup .st-bookmark-list {
   grid-template-columns: repeat(var(--group-columns, 4), minmax(0, 1fr));
-  gap: 8px;
+  gap: var(--st-bookmark-list-gap);
   max-height: none;
   overflow: visible;
 }
@@ -2454,7 +2586,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
   min-width: 0;
   align-items: center;
   flex-direction: column;
-  gap: 7px;
+  gap: clamp(7px, 0.5vw, 12px);
   color: #334155;
   text-align: center;
   text-decoration: none;
@@ -2467,29 +2599,29 @@ input[type="range"]::-webkit-slider-thumb:hover {
 
 .st-bookmark-icon {
   display: grid;
-  width: 48px;
-  height: 48px;
+  width: clamp(48px, 3.2vw, 72px);
+  height: clamp(48px, 3.2vw, 72px);
   place-items: center;
   border: 1px solid rgba(15, 23, 42, 0.06);
-  border-radius: 14px;
+  border-radius: clamp(14px, 0.9vw, 20px);
   background: linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
   box-shadow: 0 5px 14px rgba(15, 23, 42, 0.08);
   transition: transform 0.16s ease, box-shadow 0.16s ease;
 }
 
 .st-bookmark-icon img {
-  width: 30px;
-  height: 30px;
+  width: clamp(30px, 2vw, 44px);
+  height: clamp(30px, 2vw, 44px);
   object-fit: contain;
   border-radius: 8px;
 }
 
 .st-bookmark-name {
   width: 100%;
-  max-width: 64px;
+  max-width: clamp(64px, 4.8vw, 104px);
   overflow: hidden;
   color: #475569;
-  font-size: 12px;
+  font-size: var(--st-bookmark-name-font-size);
   font-weight: 500;
   line-height: 1.25;
   text-overflow: ellipsis;
@@ -2499,10 +2631,10 @@ input[type="range"]::-webkit-slider-thumb:hover {
 #bookmark-sections.is-single-mode .st-bookmark-link {
   flex-direction: row;
   justify-content: flex-start;
-  gap: 8px;
-  width: min(100%, var(--bookmark-width, 190px));
-  min-height: var(--bookmark-card-height, 38px);
-  padding: 5px 8px;
+  gap: clamp(8px, 0.65vw, 14px);
+  width: min(100%, var(--bookmark-width, var(--st-bookmark-width-default)));
+  min-height: var(--bookmark-card-height, var(--st-bookmark-card-height-default));
+  padding: var(--st-bookmark-card-padding-y) var(--st-bookmark-card-padding-x);
   border: 1px solid rgba(255, 255, 255, 0.45);
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.52);
@@ -2514,10 +2646,10 @@ input[type="range"]::-webkit-slider-thumb:hover {
 #bookmark-sections.is-group-mode .st-bookmark-subgroup .st-bookmark-link {
   flex-direction: row;
   justify-content: flex-start;
-  gap: 8px;
-  width: min(100%, var(--bookmark-width, 190px));
-  min-height: var(--bookmark-card-height, 38px);
-  padding: 5px 8px;
+  gap: clamp(8px, 0.65vw, 14px);
+  width: min(100%, var(--bookmark-width, var(--st-bookmark-width-default)));
+  min-height: var(--bookmark-card-height, var(--st-bookmark-card-height-default));
+  padding: var(--st-bookmark-card-padding-y) var(--st-bookmark-card-padding-x);
   border: 1px solid rgba(255, 255, 255, 0.45);
   border-radius: 12px;
   background: rgba(255, 255, 255, 0.52);
@@ -2547,31 +2679,31 @@ input[type="range"]::-webkit-slider-thumb:hover {
 }
 
 #bookmark-sections.is-single-mode .st-bookmark-icon {
-  width: 28px;
-  height: 28px;
-  flex: 0 0 28px;
-  border-radius: 8px;
+  width: var(--st-bookmark-mini-icon);
+  height: var(--st-bookmark-mini-icon);
+  flex: 0 0 var(--st-bookmark-mini-icon);
+  border-radius: var(--st-bookmark-icon-radius, 8px);
   box-shadow: 0 2px 7px rgba(15, 23, 42, 0.08);
 }
 
 #bookmark-sections.is-group-mode .st-bookmark-subgroup .st-bookmark-icon {
-  width: 28px;
-  height: 28px;
-  flex: 0 0 28px;
-  border-radius: 8px;
+  width: var(--st-bookmark-mini-icon);
+  height: var(--st-bookmark-mini-icon);
+  flex: 0 0 var(--st-bookmark-mini-icon);
+  border-radius: var(--st-bookmark-icon-radius, 8px);
   box-shadow: 0 2px 7px rgba(15, 23, 42, 0.08);
 }
 
 #bookmark-sections.is-single-mode .st-bookmark-icon img {
-  width: 18px;
-  height: 18px;
-  border-radius: 5px;
+  width: var(--st-bookmark-mini-icon-img);
+  height: var(--st-bookmark-mini-icon-img);
+  border-radius: clamp(5px, 0.38vw, 8px);
 }
 
 #bookmark-sections.is-group-mode .st-bookmark-subgroup .st-bookmark-icon img {
-  width: 18px;
-  height: 18px;
-  border-radius: 5px;
+  width: var(--st-bookmark-mini-icon-img);
+  height: var(--st-bookmark-mini-icon-img);
+  border-radius: clamp(5px, 0.38vw, 8px);
 }
 
 #bookmark-sections.is-single-mode .st-bookmark-name {
@@ -2579,7 +2711,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
   max-width: none;
   min-width: 0;
   color: #334155;
-  font-size: 12px;
+  font-size: var(--st-bookmark-name-font-size);
   text-align: left;
 }
 
@@ -2588,7 +2720,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
   max-width: none;
   min-width: 0;
   color: #334155;
-  font-size: 12px;
+  font-size: var(--st-bookmark-name-font-size);
   text-align: left;
 }
 
@@ -2598,8 +2730,8 @@ input[type="range"]::-webkit-slider-thumb:hover {
   right: 2px;
   width: 22px;
   height: 22px;
-  padding: 0;
   border-radius: 999px;
+  font-family: Arial, sans-serif;
   font-size: 12px;
   font-weight: 700;
   line-height: 1;
@@ -3102,7 +3234,8 @@ input[type="range"]::-webkit-slider-thumb:hover {
 
 /* 常用历史网站区块 */
 .recent-history-section {
-  margin: 0.25rem 0 1rem;
+  width: var(--st-history-width);
+  margin: var(--st-history-top) auto 0;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -3128,20 +3261,30 @@ input[type="range"]::-webkit-slider-thumb:hover {
 }
 
 .recent-history-list {
-  display: flex;
-  flex-wrap: wrap;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, var(--st-history-card-width)));
   justify-content: center;
-  gap: 8px;
+  gap: var(--st-history-gap);
+  overflow: visible;
+  padding-bottom: 0;
+  scrollbar-width: none;
+}
+
+.recent-history-list::-webkit-scrollbar {
+  display: none;
 }
 
 .frequent-history-card {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
-  width: 68px;
-  padding: 8px 4px 6px;
-  border-radius: 10px;
+  gap: clamp(5px, 0.38vw, 8px);
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: var(--st-history-card-padding-y) var(--st-history-card-padding-x) calc(var(--st-history-card-padding-y) - 2px);
+  border-radius: 12px;
   background: rgba(255, 255, 255, 0.6);
   -webkit-backdrop-filter: blur(4px);
   backdrop-filter: blur(4px);
@@ -3158,17 +3301,17 @@ input[type="range"]::-webkit-slider-thumb:hover {
 }
 
 .frequent-history-favicon {
-  width: 24px;
-  height: 24px;
+  width: var(--st-history-icon-size);
+  height: var(--st-history-icon-size);
   object-fit: contain;
   border-radius: 4px;
 }
 
 .frequent-history-title {
-  font-size: 11px;
+  font-size: var(--st-history-title-font-size);
   color: #374151;
   text-align: center;
-  max-width: 64px;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -3202,7 +3345,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
   backdrop-filter: blur(16px);
   border: 1px solid rgba(255, 255, 255, 0.6) !important;
   border-radius: 9999px !important;
-  padding: 16px 24px 16px 16px !important;
+  padding: var(--st-search-padding-y) var(--st-search-padding-right) var(--st-search-padding-y) var(--st-search-padding-left) !important;
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.08) !important;
   position: relative;
   z-index: 50;
@@ -3219,6 +3362,7 @@ input[type="range"]::-webkit-slider-thumb:hover {
 
 .search-input {
   background: transparent !important;
+  padding-left: calc(clamp(50px, 3vw, 66px) + 0.5em) !important;
 }
 
 [data-theme="dark"] .search-form {

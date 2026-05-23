@@ -4,6 +4,15 @@ const SINGLE_COLUMNS_STORAGE_KEY = 'scienceTab.singleBookmarkColumns';
 const DEFAULT_SINGLE_COLUMNS = 5;
 const DEFAULT_GROUP_WIDTH = 50;
 const DEFAULT_GROUP_COLUMNS = 4;
+const MAX_BOOKMARK_COLUMNS = 12;
+const DEFAULT_BOOKMARK_ICON_PATH = '../icons/default-bookmark.png';
+const SPECIAL_BOOKMARK_PROTOCOLS = new Set([
+  'about:',
+  'chrome:',
+  'chrome-extension:',
+  'edge:',
+  'file:',
+]);
 
 const defaultBookmarkGroups = [
   {
@@ -66,6 +75,7 @@ let isGroupMode = false;
 let hasInitialized = false;
 let singleBookmarkColumns = DEFAULT_SINGLE_COLUMNS;
 let renderToken = 0;
+let resizeRenderTimer = 0;
 
 function cloneDefaultGroups() {
   return defaultBookmarkGroups.map(group => ({
@@ -94,19 +104,67 @@ function normalizeUrl(rawUrl) {
 }
 
 function getDomain(url) {
+  return getHttpUrlInfo(url)?.domain || '';
+}
+
+function getDefaultBookmarkIconUrl() {
   try {
-    const value = String(url || '').trim();
-    const href = /^[a-z][a-z\d+\-.]*:/i.test(value) ? value : normalizeUrl(value);
-    return new URL(href).hostname;
+    if (typeof chrome !== 'undefined' && chrome.runtime?.getURL) {
+      return chrome.runtime.getURL('icons/default-bookmark.png');
+    }
   } catch (error) {
-    return '';
+    // Fall through to the relative path for ordinary web previews.
+  }
+
+  return DEFAULT_BOOKMARK_ICON_PATH;
+}
+
+function getHttpUrlInfo(rawUrl) {
+  try {
+    const value = String(rawUrl || '').trim();
+    if (!value) return null;
+
+    const href = /^[a-z][a-z\d+\-.]*:/i.test(value) ? value : `https://${value}`;
+    const parsedUrl = new URL(href);
+    if (SPECIAL_BOOKMARK_PROTOCOLS.has(parsedUrl.protocol)
+      || (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:')) {
+      return null;
+    }
+
+    const domain = parsedUrl.hostname.replace(/^www\./i, '');
+    if (!domain) return null;
+
+    return {
+      href: parsedUrl.href,
+      domain,
+    };
+  } catch (error) {
+    return null;
   }
 }
 
-function getFaviconUrl(url) {
-  const domain = getDomain(url);
-  if (!domain) return '../images/placeholder-icon.svg';
-  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(domain)}&sz=64`;
+function getFaviconUrl(url, size = 64) {
+  const info = getHttpUrlInfo(url);
+  if (!info) return getDefaultBookmarkIconUrl();
+
+  try {
+    if (typeof chrome !== 'undefined' && chrome.runtime?.getURL) {
+      return chrome.runtime.getURL(`_favicon/?pageUrl=${encodeURIComponent(info.href)}&size=${size}`);
+    }
+  } catch (error) {
+    // Fall through to the default icon outside the extension runtime.
+  }
+
+  return getDefaultBookmarkIconUrl();
+}
+
+function getFaviconCandidates(bookmark = {}) {
+  const candidates = [];
+  if (bookmark?.icon) candidates.push(bookmark.icon);
+  candidates.push(getFaviconUrl(bookmark?.url));
+  candidates.push(getDefaultBookmarkIconUrl());
+
+  return [...new Set(candidates.filter(Boolean))];
 }
 
 function normalizeBookmark(bookmark, index) {
@@ -140,7 +198,23 @@ function clampGroupWidth(value) {
 function clampGroupColumns(value) {
   const parsed = Number.parseInt(value, 10);
   if (Number.isNaN(parsed)) return DEFAULT_GROUP_COLUMNS;
-  return Math.min(10, Math.max(1, parsed));
+  return Math.min(MAX_BOOKMARK_COLUMNS, Math.max(1, parsed));
+}
+
+function getResponsiveColumnLimit() {
+  const width = window.innerWidth || document.documentElement.clientWidth || 1280;
+  if (width <= 480) return 2;
+  if (width <= 760) return 3;
+  if (width <= 1024) return 4;
+  return MAX_BOOKMARK_COLUMNS;
+}
+
+function getEffectiveSingleColumns() {
+  return Math.min(singleBookmarkColumns, getResponsiveColumnLimit());
+}
+
+function getEffectiveGroupColumns(columns) {
+  return Math.min(clampGroupColumns(columns), getResponsiveColumnLimit());
 }
 
 function normalizeGroups(value) {
@@ -201,7 +275,7 @@ function saveGroups(groups) {
 function clampSingleBookmarkColumns(value) {
   const parsed = Number.parseInt(value, 10);
   if (Number.isNaN(parsed)) return DEFAULT_SINGLE_COLUMNS;
-  return Math.min(10, Math.max(1, parsed));
+  return Math.min(MAX_BOOKMARK_COLUMNS, Math.max(1, parsed));
 }
 
 function loadSingleBookmarkColumns() {
@@ -382,6 +456,37 @@ function openBookmarkMenu(anchor, groupId, bookmarkId) {
   activeMenu = menu;
 }
 
+function canManageBookmark(bookmark) {
+  return Boolean(bookmark?.browserBookmarkId) || !bookmark?.readonly;
+}
+
+function openBookmarkActionsMenu(anchor, group, bookmark) {
+  if (!canManageBookmark(bookmark)) return;
+
+  if (bookmark.browserBookmarkId) {
+    openBrowserBookmarkMenu(anchor, bookmark);
+    return;
+  }
+
+  const sourceGroupId = bookmark.sourceGroupId || group.id;
+  openBookmarkMenu(anchor, sourceGroupId, bookmark.id);
+}
+
+function openBrowserBookmarkMenu(anchor, bookmark) {
+  if (!bookmark?.browserBookmarkId) return;
+
+  closeActiveMenu();
+
+  const menu = document.createElement('div');
+  menu.className = 'st-bookmark-menu st-bookmark-menu-compact';
+  menu.appendChild(createMenuButton('编辑书签', () => openBrowserBookmarkModal(bookmark)));
+  menu.appendChild(createMenuButton('删除书签', () => deleteBrowserBookmark(bookmark), true));
+
+  document.body.appendChild(menu);
+  positionFloatingPanel(menu, anchor);
+  activeMenu = menu;
+}
+
 function hasBrowserBookmarksApi() {
   return typeof chrome !== 'undefined'
     && chrome.bookmarks
@@ -395,28 +500,40 @@ function getBrowserBookmarkTree() {
       return;
     }
 
-    chrome.bookmarks.getTree(tree => {
-      if (chrome.runtime?.lastError) {
-        console.warn('读取浏览器书签失败:', chrome.runtime.lastError.message);
-        resolve(null);
-        return;
-      }
+    try {
+      chrome.bookmarks.getTree(tree => {
+        if (chrome.runtime?.lastError) {
+          console.warn('读取浏览器书签失败:', chrome.runtime.lastError.message);
+          resolve([]);
+          return;
+        }
 
-      resolve(Array.isArray(tree) ? tree : []);
-    });
+        resolve(Array.isArray(tree) ? tree : []);
+      });
+    } catch (error) {
+      console.warn('读取浏览器书签失败:', error);
+      resolve([]);
+    }
   });
 }
 
 function flattenBrowserBookmarks(nodes, result = []) {
+  if (!Array.isArray(nodes)) {
+    return result;
+  }
+
   nodes.forEach(node => {
+    if (!node || typeof node !== 'object') {
+      return;
+    }
+
     if (node.url) {
       const domain = getDomain(node.url);
       result.push({
-        id: `browser_${node.id}`,
+        id: `browser_${node.id || createId('browser')}`,
         browserBookmarkId: node.id,
         name: node.title || domain || '未命名书签',
         url: node.url,
-        readonly: true,
       });
       return;
     }
@@ -431,7 +548,7 @@ function flattenBrowserBookmarks(nodes, result = []) {
 
 async function loadSingleModeBookmarks() {
   const tree = await getBrowserBookmarkTree();
-  if (tree) {
+  if (tree !== null) {
     return flattenBrowserBookmarks(tree);
   }
 
@@ -470,23 +587,78 @@ function deleteBookmark(groupId, bookmarkId) {
   renderBookmarkGroups();
 }
 
+function updateBrowserBookmark(bookmarkId, changes) {
+  return new Promise((resolve, reject) => {
+    if (!hasBrowserBookmarksApi() || !bookmarkId) {
+      reject(new Error('当前环境无法编辑浏览器书签'));
+      return;
+    }
+
+    chrome.bookmarks.update(String(bookmarkId), changes, result => {
+      if (chrome.runtime?.lastError) {
+        reject(new Error(chrome.runtime.lastError.message || '浏览器书签编辑失败'));
+        return;
+      }
+
+      resolve(result);
+    });
+  });
+}
+
+function removeBrowserBookmark(bookmarkId) {
+  return new Promise((resolve, reject) => {
+    if (!hasBrowserBookmarksApi() || !bookmarkId) {
+      reject(new Error('当前环境无法删除浏览器书签'));
+      return;
+    }
+
+    chrome.bookmarks.remove(String(bookmarkId), () => {
+      if (chrome.runtime?.lastError) {
+        reject(new Error(chrome.runtime.lastError.message || '浏览器书签删除失败'));
+        return;
+      }
+
+      resolve();
+    });
+  });
+}
+
+async function deleteBrowserBookmark(bookmark) {
+  if (!confirm(`删除书签“${bookmark.name}”？`)) return;
+
+  try {
+    await removeBrowserBookmark(bookmark.browserBookmarkId);
+    renderBookmarkGroups();
+  } catch (error) {
+    alert(error.message || '浏览器书签删除失败');
+  }
+}
+
 function createIconImage(bookmark) {
   const image = document.createElement('img');
-  image.src = bookmark.icon || getFaviconUrl(bookmark.url);
+  const candidates = getFaviconCandidates(bookmark);
+  let fallbackIndex = 0;
+
   image.alt = '';
   image.loading = 'lazy';
   image.referrerPolicy = 'no-referrer';
-  image.addEventListener('error', () => {
-    if (image.src.endsWith('/images/placeholder-icon.svg')) return;
-    image.src = '../images/placeholder-icon.svg';
-  }, { once: true });
+  image.src = candidates[fallbackIndex] || getDefaultBookmarkIconUrl();
+  image.onerror = () => {
+    fallbackIndex += 1;
+    if (fallbackIndex < candidates.length) {
+      image.src = candidates[fallbackIndex];
+      return;
+    }
+
+    image.onerror = null;
+    image.src = getDefaultBookmarkIconUrl();
+  };
   return image;
 }
 
 function createBookmarkTile(group, bookmark) {
   const item = document.createElement('div');
   item.className = 'st-bookmark-item';
-  const sourceGroupId = bookmark.sourceGroupId || group.id;
 
   const link = document.createElement('a');
   link.className = 'st-bookmark-link';
@@ -507,16 +679,23 @@ function createBookmarkTile(group, bookmark) {
   const menuButton = document.createElement('button');
   menuButton.type = 'button';
   menuButton.className = 'st-bookmark-item-menu-button';
-  menuButton.textContent = '...';
+  menuButton.textContent = '⋯';
   menuButton.setAttribute('aria-label', `编辑 ${bookmark.name}`);
   menuButton.addEventListener('click', event => {
     event.preventDefault();
     event.stopPropagation();
-    openBookmarkMenu(menuButton, sourceGroupId, bookmark.id);
+    openBookmarkActionsMenu(menuButton, group, bookmark);
+  });
+
+  item.addEventListener('contextmenu', event => {
+    if (!canManageBookmark(bookmark)) return;
+    event.preventDefault();
+    event.stopPropagation();
+    openBookmarkActionsMenu(item, group, bookmark);
   });
 
   item.appendChild(link);
-  if (!bookmark.readonly) {
+  if (canManageBookmark(bookmark)) {
     item.appendChild(menuButton);
   }
   return item;
@@ -557,7 +736,7 @@ function createGroupCard(group, options = {}) {
   const menuButton = document.createElement('button');
   menuButton.type = 'button';
   menuButton.className = 'st-bookmark-icon-button';
-  menuButton.textContent = '...';
+  menuButton.textContent = '⋯';
   menuButton.setAttribute('aria-label', `${group.name} 更多操作`);
   menuButton.addEventListener('click', event => {
     event.stopPropagation();
@@ -576,7 +755,7 @@ function createGroupCard(group, options = {}) {
   const list = document.createElement('div');
   list.className = 'st-bookmark-list';
   if (subgroup) {
-    list.style.setProperty('--group-columns', String(clampGroupColumns(group.columns)));
+    list.style.setProperty('--group-columns', String(getEffectiveGroupColumns(group.columns)));
   }
 
   if (group.bookmarks.length === 0) {
@@ -643,7 +822,7 @@ async function renderBookmarkGroups() {
   syncModeToggle();
   container.className = `science-bookmark-desktop ${isGroupMode ? 'is-group-mode' : 'is-single-mode'}`;
   container.dataset.viewMode = isGroupMode ? 'custom' : 'single';
-  container.style.setProperty('--single-bookmark-columns', String(singleBookmarkColumns));
+  container.style.setProperty('--single-bookmark-columns', String(getEffectiveSingleColumns()));
   container.innerHTML = '';
 
   const groupsGrid = document.createElement('div');
@@ -763,11 +942,11 @@ function createModal(titleText, bodyBuilder, onSave) {
   };
   document.addEventListener('keydown', onKeyDown);
 
-  form.addEventListener('submit', event => {
+  form.addEventListener('submit', async event => {
     event.preventDefault();
 
     try {
-      onSave(form);
+      await Promise.resolve(onSave(form));
       closeModal();
       renderBookmarkGroups();
     } catch (error) {
@@ -905,7 +1084,7 @@ function addRangeField(form, id, labelText, value, min, max, suffix = '') {
 function openGroupLayoutModal(group) {
   createModal('分组布局', form => {
     addRangeField(form, 'group-width', '分组长度', clampGroupWidth(group.widthPercent), 20, 100, '%');
-    addRangeField(form, 'group-columns', '每行书签数', clampGroupColumns(group.columns), 1, 10);
+    addRangeField(form, 'group-columns', '每行书签数', clampGroupColumns(group.columns), 1, MAX_BOOKMARK_COLUMNS);
     addErrorMessage(form);
   }, form => {
     const widthPercent = clampGroupWidth(form.elements['group-width'].value);
@@ -1030,11 +1209,8 @@ function openAddBookmarkModal(groupId) {
       chip.className = 'st-rec-chip';
       if (existingUrls.has(item.url)) chip.classList.add('added');
 
-      const favicon = document.createElement('img');
+      const favicon = createIconImage(item);
       favicon.className = 'st-rec-favicon';
-      favicon.src = chrome.runtime.getURL(`_favicon/?pageUrl=${encodeURIComponent(item.url)}&size=16`);
-      favicon.alt = '';
-      favicon.onerror = () => { favicon.style.display = 'none'; };
 
       const label = document.createElement('span');
       label.textContent = item.name;
@@ -1158,6 +1334,23 @@ function openAddBookmarkModal(groupId) {
   form.querySelector('input')?.focus();
 }
 
+function openBrowserBookmarkModal(bookmark) {
+  createModal('编辑书签', form => {
+    addField(form, 'bookmark-name', '显示名称', bookmark.name || '', 'text', false);
+    addField(form, 'bookmark-url', '网址', bookmark.url || '', 'text', true);
+    addErrorMessage(form);
+  }, async form => {
+    const url = normalizeUrl(form.elements['bookmark-url'].value);
+    const domain = getDomain(url);
+    const title = form.elements['bookmark-name'].value.trim() || domain || '未命名书签';
+
+    await updateBrowserBookmark(bookmark.browserBookmarkId, {
+      title,
+      url,
+    });
+  });
+}
+
 function openBookmarkModal(groupId, bookmark = null) {
   const currentGroupId = groupId || bookmarkGroups[0]?.id;
 
@@ -1228,7 +1421,15 @@ document.addEventListener('click', event => {
   }
 });
 
-window.addEventListener('resize', closeActiveMenu);
+window.addEventListener('resize', () => {
+  closeActiveMenu();
+  window.clearTimeout(resizeRenderTimer);
+  resizeRenderTimer = window.setTimeout(() => {
+    if (hasInitialized) {
+      renderBookmarkGroups();
+    }
+  }, 120);
+});
 window.addEventListener('scroll', closeActiveMenu, true);
 
 window.addEventListener('storage', event => {

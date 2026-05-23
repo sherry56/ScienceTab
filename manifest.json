@@ -9,8 +9,8 @@
   },
   "permissions": [
     "bookmarks",
-    "favicon",
     "storage",
+    "favicon",
     "history",
     "tabGroups",
     "management",
@@ -49,7 +49,8 @@
         "_favicon/*", 
         "src/fonts/*",
         "images/sider-icon/*",
-        "images/*"
+        "images/*",
+        "icons/*"
       ],
       "matches": ["<all_urls>"]
     }

@@ -395,6 +395,14 @@ class SettingsManager {
     };
   }
 
+  getResponsiveBookmarkWidthDefault() {
+    return Math.round(Math.min(320, Math.max(190, window.innerWidth * 0.12)));
+  }
+
+  getResponsiveBookmarkHeightDefault() {
+    return Math.round(Math.min(76, Math.max(42, window.innerWidth * 0.032)));
+  }
+
   initBookmarkWidthSettings() {
     // 获取元素引用
     this.widthSlider = document.getElementById('width-slider');
@@ -408,16 +416,23 @@ class SettingsManager {
     
     // 从存储中获取保存的宽度值
     chrome.storage.sync.get(['bookmarkWidth'], (result) => {
-      const savedWidth = result.bookmarkWidth || 190; // 默认190px
-      this.widthSlider.value = savedWidth;
-      this.widthValue.textContent = savedWidth;
-      this.updatePreviewCount(savedWidth);
-      this.updateBookmarkWidth(savedWidth);
+      const hasSavedWidth = Object.prototype.hasOwnProperty.call(result, 'bookmarkWidth');
+      const width = hasSavedWidth ? result.bookmarkWidth : this.getResponsiveBookmarkWidthDefault();
+      this.hasCustomBookmarkWidth = hasSavedWidth;
+      this.widthSlider.value = width;
+      this.widthValue.textContent = width;
+      this.updatePreviewCount(width);
+      if (hasSavedWidth) {
+        this.updateBookmarkWidth(width);
+      } else {
+        document.documentElement.style.removeProperty('--bookmark-width');
+      }
     });
     
     // 监听滑块的变化
     this.widthSlider.addEventListener('input', (e) => {
       const width = e.target.value;
+      this.hasCustomBookmarkWidth = true;
       this.widthValue.textContent = width;
       this.updatePreviewCount(width);
       this.updateBookmarkWidth(width);
@@ -431,6 +446,11 @@ class SettingsManager {
         
     // 添加窗口大小改变的监听
     const debouncedUpdate = this.debounce(() => {
+      if (!this.hasCustomBookmarkWidth) {
+        const width = this.getResponsiveBookmarkWidthDefault();
+        this.widthSlider.value = width;
+        this.widthValue.textContent = width;
+      }
       this.updatePreviewCount(this.widthSlider.value);
     }, 250);
     window.addEventListener('resize', debouncedUpdate);
@@ -449,19 +469,27 @@ class SettingsManager {
     
     // 从存储中获取保存的高度值
     chrome.storage.sync.get('bookmarkCardHeight', (result) => {
-      const savedHeight = result.bookmarkCardHeight || 48; // 默认值为48px
+      const hasSavedHeight = Object.prototype.hasOwnProperty.call(result, 'bookmarkCardHeight');
+      const height = hasSavedHeight ? result.bookmarkCardHeight : this.getResponsiveBookmarkHeightDefault();
+      this.hasCustomBookmarkHeight = hasSavedHeight;
       
       // 设置滑块和显示值
-      this.heightSlider.value = savedHeight;
-      this.heightValue.textContent = savedHeight;
+      this.heightSlider.value = height;
+      this.heightValue.textContent = height;
       
       // 应用高度设置
-      this.updateCardHeight(savedHeight);
+      if (hasSavedHeight) {
+        this.updateCardHeight(height);
+      } else {
+        document.documentElement.style.removeProperty('--bookmark-card-height');
+        document.getElementById('custom-card-height')?.remove();
+      }
     });
     
     // 监听滑块的变化
     this.heightSlider.addEventListener('input', (e) => {
       const height = e.target.value;
+      this.hasCustomBookmarkHeight = true;
       this.heightValue.textContent = height;
       this.updateCardHeight(height);
     });
